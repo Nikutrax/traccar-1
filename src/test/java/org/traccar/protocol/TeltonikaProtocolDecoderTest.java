@@ -7,6 +7,22 @@ import org.traccar.model.Position;
 public class TeltonikaProtocolDecoderTest extends ProtocolTest {
 
     @Test
+    public void testCanParameters() throws Exception {
+
+        var decoder = inject(new TeltonikaProtocolDecoder(null, false));
+        decoder.setModelOverride("FMB130");
+
+        verifyDecode(decoder, binary(
+                "000F313233343536373839303132333435"));
+
+        // Constructed Codec 8 record using the documented CAN AVL parameter widths.
+        verifyDecode(decoder, binary(
+                "00000000000000250801000001a2369cb79001174fd9450ce91017000000000300000002026f4b727d000000010000fa16"),
+                position().attribute("adBlueLevel", 75).attribute(Position.KEY_ENGINE_LOAD, 125));
+
+    }
+
+    @Test
     public void testDecode() throws Exception {
 
         var decoder = inject(new TeltonikaProtocolDecoder(null, false));

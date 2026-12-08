@@ -248,7 +248,9 @@ public class TeltonikaProtocolDecoder extends BaseProtocolDecoder {
         register(89, fmbXXX.and(fmb6XX.negate()), (p, b) -> p.set(Position.KEY_FUEL_LEVEL, b.readUnsignedByte()));
         register(107, fmbXXX, (p, b) -> p.set(Position.KEY_FUEL_USED, b.readUnsignedInt() / 10.0));
         register(110, fmbXXX, (p, b) -> p.set(Position.KEY_FUEL_CONSUMPTION, b.readUnsignedShort() / 10.0));
+        register(111, fmbXXX.and(fmb6XX.negate()), (p, b) -> p.set("adBlueLevel", b.readUnsignedByte()));
         register(113, fmbXXX.or(ftXXX), (p, b) -> p.set(Position.KEY_BATTERY_LEVEL, b.readUnsignedByte()));
+        register(114, fmbXXX.and(fmb6XX.negate()), (p, b) -> p.set(Position.KEY_ENGINE_LOAD, b.readUnsignedByte()));
         register(115, fmbXXX, (p, b) -> p.set(Position.KEY_ENGINE_TEMP, b.readShort() / 10.0));
         register(152, fmbXXX.and(fmb6XX.negate()).or(ftXXX), (p, b) ->
                 p.set(Position.KEY_ENERGY_LEVEL, b.readUnsignedByte()));
