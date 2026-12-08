@@ -160,6 +160,7 @@ public class WebServer implements LifecycleObject {
     private void initApi(ServletContextHandler servletHandler) {
         String mediaPath = config.getString(Keys.MEDIA_PATH);
         if (mediaPath != null) {
+            servletHandler.getMimeTypes().addMimeMapping("amr", "audio/amr");
             servletHandler.addFilter(
                     new FilterHolder(injector.getInstance(MediaFilter.class)),
                     "/api/media/*", EnumSet.of(DispatcherType.REQUEST));
