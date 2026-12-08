@@ -63,6 +63,10 @@ public class PathAwayProtocolDecoder extends BaseProtocolDecoder {
         FullHttpRequest request = (FullHttpRequest) msg;
         QueryStringDecoder decoder = new QueryStringDecoder(request.uri());
 
+        if (!decoder.parameters().containsKey("UserName") || !decoder.parameters().containsKey("LOC")) {
+            return null;
+        }
+
         DeviceSession deviceSession = getDeviceSession(
                 channel, remoteAddress, decoder.parameters().get("UserName").get(0));
         if (deviceSession == null) {
