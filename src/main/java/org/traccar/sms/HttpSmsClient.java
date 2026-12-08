@@ -64,7 +64,8 @@ public class HttpSmsClient implements SmsManager {
         template = configuredTemplate != null ? configuredTemplate.trim() : "";
         if (template.isEmpty()) {
             if (!url.contains("{phone}") || !url.contains("{message}")) {
-                throw new IllegalArgumentException("SMS URL requires phone and message placeholders without a body template");
+                throw new IllegalArgumentException(
+                        "SMS URL requires phone and message placeholders without a body template");
             }
             mediaType = null;
         } else if (template.charAt(0) == '<') {
