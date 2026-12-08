@@ -33,6 +33,8 @@ import org.traccar.session.cache.CacheManager;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import java.util.ArrayList;
+import java.util.List;
 
 @Singleton
 public class NotificationFormatter {
@@ -61,6 +63,9 @@ public class NotificationFormatter {
         velocityContext.put("notification", notification);
         velocityContext.put("device", device);
         velocityContext.put("event", event);
+        if (Event.TYPE_ALARM.equals(event.getType())) {
+            velocityContext.put("alarmDetails", formatAlarmDetails(event, position));
+        }
         velocityContext.put("translations", localeManager.getBundle(UserUtil.getLanguage(server, user)));
         if (position != null) {
             velocityContext.put("position", position);
@@ -84,6 +89,29 @@ public class NotificationFormatter {
 
         boolean priority = notification != null && notification.getBoolean("priority");
         return textTemplateFormatter.formatMessage(velocityContext, event.getType(), priority);
+    }
+
+    static String formatAlarmDetails(Event event, Position position) {
+        if (position == null) {
+            return "";
+        }
+
+        List<String> details = new ArrayList<>();
+        String alarm = event.getString(Position.KEY_ALARM);
+        if (Position.ALARM_LOW_BATTERY.equals(alarm)) {
+            addAlarmDetail(details, position, Position.KEY_BATTERY_LEVEL, "%");
+            addAlarmDetail(details, position, Position.KEY_BATTERY, " V");
+        } else if (Position.ALARM_LOW_POWER.equals(alarm)) {
+            addAlarmDetail(details, position, Position.KEY_POWER, " V");
+        }
+
+        return details.isEmpty() ? "" : " (" + String.join(", ", details) + ")";
+    }
+
+    private static void addAlarmDetail(List<String> details, Position position, String key, String unit) {
+        if (position.getAttributes().get(key) instanceof Number value && Double.isFinite(value.doubleValue())) {
+            details.add(value + unit);
+        }
     }
 
 }
