@@ -65,10 +65,19 @@ public final class WebHelper {
         }
     }
 
+    public static CompletableFuture<Void> get(Invocation.Builder request, Consumer<Response> handler) {
+        return execute(callback -> request.async().get(callback), handler);
+    }
+
     public static CompletableFuture<Void> post(
             Invocation.Builder request, Entity<?> entity, Consumer<Response> handler) {
+        return execute(callback -> request.async().post(entity, callback), handler);
+    }
+
+    private static CompletableFuture<Void> execute(
+            Consumer<InvocationCallback<Response>> invocation, Consumer<Response> handler) {
         var future = new CompletableFuture<Void>();
-        request.async().post(entity, new InvocationCallback<Response>() {
+        invocation.accept(new InvocationCallback<Response>() {
             @Override
             public void completed(Response response) {
                 try (response) {

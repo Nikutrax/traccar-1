@@ -28,10 +28,12 @@ import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.Invocation;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 public class HttpSmsClient implements SmsManager {
 
@@ -58,8 +60,14 @@ public class HttpSmsClient implements SmsManager {
                 authorization = null;
             }
         }
-        template = config.getString(Keys.SMS_HTTP_TEMPLATE).trim();
-        if (template.charAt(0) == '<') {
+        String configuredTemplate = config.getString(Keys.SMS_HTTP_TEMPLATE);
+        template = configuredTemplate != null ? configuredTemplate.trim() : "";
+        if (template.isEmpty()) {
+            if (!url.contains("{phone}") || !url.contains("{message}")) {
+                throw new IllegalArgumentException("SMS URL requires phone and message placeholders without a body template");
+            }
+            mediaType = null;
+        } else if (template.charAt(0) == '<') {
             mediaType = MediaType.APPLICATION_XML_TYPE;
         } else if (template.charAt(0) == '{' || template.charAt(0) == '[') {
             mediaType = MediaType.APPLICATION_JSON_TYPE;
@@ -91,8 +99,8 @@ public class HttpSmsClient implements SmsManager {
         }
     }
 
-    private Invocation.Builder getRequestBuilder() {
-        Invocation.Builder builder = client.target(url).request();
+    private Invocation.Builder getRequestBuilder(String targetUrl) {
+        Invocation.Builder builder = client.target(targetUrl).request();
         if (authorization != null) {
             builder = builder.header(authorizationHeader, authorization);
         }
@@ -101,13 +109,20 @@ public class HttpSmsClient implements SmsManager {
 
     @Override
     public CompletableFuture<Void> sendMessage(String phone, String message, boolean command) {
-        Entity<String> entity = Entity.entity(
-                preparePayload(phone, message), mediaType.withCharset(StandardCharsets.UTF_8.name()));
-        return WebHelper.post(getRequestBuilder(), entity, response -> {
+        Consumer<Response> handler = response -> {
             if (response.getStatus() / 100 != 2) {
                 throw new MessageException(response.readEntity(String.class));
             }
-        });
+        };
+        if (mediaType == null) {
+            String targetUrl = url
+                    .replace("{phone}", URLEncoder.encode(phone, StandardCharsets.UTF_8))
+                    .replace("{message}", URLEncoder.encode(message, StandardCharsets.UTF_8));
+            return WebHelper.get(getRequestBuilder(targetUrl), handler);
+        }
+        Entity<String> entity = Entity.entity(
+                preparePayload(phone, message), mediaType.withCharset(StandardCharsets.UTF_8.name()));
+        return WebHelper.post(getRequestBuilder(url), entity, handler);
     }
 
 }
