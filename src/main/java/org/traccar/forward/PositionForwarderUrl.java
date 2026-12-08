@@ -34,8 +34,12 @@ import java.util.Formatter;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class PositionForwarderUrl implements PositionForwarder {
+
+    private static final Pattern ATTRIBUTE_PLACEHOLDER = Pattern.compile("\\{([^{}]+)\\}");
 
     private final String url;
     private final String header;
@@ -126,7 +130,12 @@ public class PositionForwarderUrl implements PositionForwarder {
             request = request.replace("{gprmc}", formatSentence(position));
         }
 
-        return request;
+        return ATTRIBUTE_PLACEHOLDER.matcher(request).replaceAll(match -> {
+            String key = match.group(1);
+            Object value = "address".equals(key) ? null : position.getAttributes().get(key);
+            return Matcher.quoteReplacement(value != null
+                    ? URLEncoder.encode(value.toString(), StandardCharsets.UTF_8) : match.group());
+        });
     }
 
     private static String formatSentence(Position position) {
