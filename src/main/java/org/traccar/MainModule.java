@@ -58,6 +58,7 @@ import org.traccar.geocoder.BaiduGeocoder;
 import org.traccar.geocoder.BanGeocoder;
 import org.traccar.geocoder.BingMapsGeocoder;
 import org.traccar.geocoder.FactualGeocoder;
+import org.traccar.geocoder.GeoPortailGeocoder;
 import org.traccar.geocoder.GeoapifyGeocoder;
 import org.traccar.geocoder.GeocodeFarmGeocoder;
 import org.traccar.geocoder.GeocodeJsonGeocoder;
@@ -256,6 +257,7 @@ public class MainModule extends AbstractModule {
                 case "mapbox" -> new MapboxGeocoder(client, key, cacheSize, addressFormat);
                 case "maptiler" -> new MapTilerGeocoder(client, key, cacheSize, addressFormat);
                 case "geoapify" -> new GeoapifyGeocoder(client, key, language, cacheSize, addressFormat);
+                case "geoportail" -> new GeoPortailGeocoder(client, url, cacheSize, addressFormat);
                 case "geocodejson" -> new GeocodeJsonGeocoder(client, url, key, language, cacheSize, addressFormat);
                 case "autonavi" -> new AutoNaviGeocoder(client, key, cacheSize, addressFormat);
                 case "baidu" -> new BaiduGeocoder(client, key, language, cacheSize, addressFormat);
