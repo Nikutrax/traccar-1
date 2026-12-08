@@ -1340,6 +1340,7 @@ public final class Keys {
 
     /**
      * SMS API service full URL. Enables SMS commands and notifications.
+     * If no body template is configured, GET is used with {phone} and {message} URL placeholders.
      */
     public static final ConfigKey<String> SMS_HTTP_URL = new StringConfigKey(
             "sms.http.url",
@@ -1375,7 +1376,8 @@ public final class Keys {
             List.of(KeyType.CONFIG));
 
     /**
-     * SMS API body template. Placeholders {phone} and {message} can be used in the template.
+     * SMS API body template for POST. Placeholders {phone} and {message} can be used in the template.
+     * Leave unset to use a templated GET URL instead.
      * If value starts with '{' or '[', server automatically assumes JSON format.
      */
     public static final ConfigKey<String> SMS_HTTP_TEMPLATE = new StringConfigKey(
