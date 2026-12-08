@@ -44,6 +44,26 @@ public class PositionForwarderUrlTest extends BaseTest {
                 "http://localhost/?fixTime=1451610123000&gprmc=$GPRMC,010203.000,A,2000.0000,N,03000.0000,E,0.00,0.00,010116,,*05&name=test",
                 forwarder.formatRequest(positionData));
 
+        config.setString(Keys.FORWARD_URL,
+                "http://localhost/?battery={batteryLevel}&charge={charge}&custom={custom}&missing={missing}");
+        position.set(Position.KEY_BATTERY_LEVEL, 0);
+        position.set(Position.KEY_CHARGE, false);
+        position.set("custom", "a & b");
+        forwarder = new PositionForwarderUrl(config, null, null);
+
+        assertEquals(
+                "http://localhost/?battery=0&charge=false&custom=a+%26+b&missing={missing}",
+                forwarder.formatRequest(positionData));
+
+        config.setString(Keys.FORWARD_URL, "http://localhost/?id={uniqueId}&battery={batteryLevel}&custom={custom}");
+        when(device.getUniqueId()).thenReturn("device-{batteryLevel}");
+        position.set("custom", "$5 {charge}");
+        forwarder = new PositionForwarderUrl(config, null, null);
+
+        assertEquals(
+                "http://localhost/?id=device-{batteryLevel}&battery=0&custom=%245+%7Bcharge%7D",
+                forwarder.formatRequest(positionData));
+
     }
 
 }

@@ -34,8 +34,12 @@ import java.util.Formatter;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class PositionForwarderUrl implements PositionForwarder {
+
+    private static final Pattern ATTRIBUTE_PLACEHOLDER = Pattern.compile("\\{([^{}]+)\\}");
 
     private final String url;
     private final String header;
@@ -94,39 +98,40 @@ public class PositionForwarderUrl implements PositionForwarder {
         Position position = positionData.getPosition();
         Device device = positionData.getDevice();
 
-        String request = url
-                .replace("{name}", URLEncoder.encode(device.getName(), StandardCharsets.UTF_8))
-                .replace("{uniqueId}", device.getUniqueId())
-                .replace("{status}", device.getStatus())
-                .replace("{deviceId}", String.valueOf(position.getDeviceId()))
-                .replace("{protocol}", String.valueOf(position.getProtocol()))
-                .replace("{deviceTime}", String.valueOf(position.getDeviceTime().getTime()))
-                .replace("{fixTime}", String.valueOf(position.getFixTime().getTime()))
-                .replace("{valid}", String.valueOf(position.getValid()))
-                .replace("{latitude}", String.valueOf(position.getLatitude()))
-                .replace("{longitude}", String.valueOf(position.getLongitude()))
-                .replace("{altitude}", String.valueOf(position.getAltitude()))
-                .replace("{speed}", String.valueOf(position.getSpeed()))
-                .replace("{course}", String.valueOf(position.getCourse()))
-                .replace("{accuracy}", String.valueOf(position.getAccuracy()))
-                .replace("{statusCode}", calculateStatus(position));
-
-        if (position.getAddress() != null) {
-            request = request.replace(
-                    "{address}", URLEncoder.encode(position.getAddress(), StandardCharsets.UTF_8));
+        Matcher matcher = ATTRIBUTE_PLACEHOLDER.matcher(url);
+        StringBuilder request = new StringBuilder();
+        while (matcher.find()) {
+            String key = matcher.group(1);
+            String value = switch (key) {
+                case "name" -> URLEncoder.encode(device.getName(), StandardCharsets.UTF_8);
+                case "uniqueId" -> device.getUniqueId();
+                case "status" -> device.getStatus();
+                case "deviceId" -> String.valueOf(position.getDeviceId());
+                case "protocol" -> String.valueOf(position.getProtocol());
+                case "deviceTime" -> String.valueOf(position.getDeviceTime().getTime());
+                case "fixTime" -> String.valueOf(position.getFixTime().getTime());
+                case "valid" -> String.valueOf(position.getValid());
+                case "latitude" -> String.valueOf(position.getLatitude());
+                case "longitude" -> String.valueOf(position.getLongitude());
+                case "altitude" -> String.valueOf(position.getAltitude());
+                case "speed" -> String.valueOf(position.getSpeed());
+                case "course" -> String.valueOf(position.getCourse());
+                case "accuracy" -> String.valueOf(position.getAccuracy());
+                case "statusCode" -> calculateStatus(position);
+                case "address" -> position.getAddress() != null
+                        ? URLEncoder.encode(position.getAddress(), StandardCharsets.UTF_8) : null;
+                case "attributes" -> URLEncoder.encode(
+                        objectMapper.writeValueAsString(position.getAttributes()), StandardCharsets.UTF_8);
+                case "gprmc" -> formatSentence(position);
+                default -> {
+                    Object attribute = position.getAttributes().get(key);
+                    yield attribute != null ? URLEncoder.encode(attribute.toString(), StandardCharsets.UTF_8) : null;
+                }
+            };
+            matcher.appendReplacement(request, Matcher.quoteReplacement(value != null ? value : matcher.group()));
         }
-
-        if (request.contains("{attributes}")) {
-            String attributes = objectMapper.writeValueAsString(position.getAttributes());
-            request = request.replace(
-                    "{attributes}", URLEncoder.encode(attributes, StandardCharsets.UTF_8));
-        }
-
-        if (request.contains("{gprmc}")) {
-            request = request.replace("{gprmc}", formatSentence(position));
-        }
-
-        return request;
+        matcher.appendTail(request);
+        return request.toString();
     }
 
     private static String formatSentence(Position position) {
