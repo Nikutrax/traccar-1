@@ -55,6 +55,15 @@ public class PositionForwarderUrlTest extends BaseTest {
                 "http://localhost/?battery=0&charge=false&custom=a+%26+b&missing={missing}",
                 forwarder.formatRequest(positionData));
 
+        config.setString(Keys.FORWARD_URL, "http://localhost/?id={uniqueId}&battery={batteryLevel}&custom={custom}");
+        when(device.getUniqueId()).thenReturn("device-{batteryLevel}");
+        position.set("custom", "$5 {charge}");
+        forwarder = new PositionForwarderUrl(config, null, null);
+
+        assertEquals(
+                "http://localhost/?id=device-{batteryLevel}&battery=0&custom=%245+%7Bcharge%7D",
+                forwarder.formatRequest(positionData));
+
     }
 
 }
